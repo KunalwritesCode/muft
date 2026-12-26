@@ -11,3 +11,11 @@ export async function GET(req) {
   const ends = D.EV.filter(x => x.by >= today()).map(x => Date.parse(x.by + 'T23:59:59+05:30')), secs = Math.max(300, Math.floor((Math.min(Date.now() + 6048e5, ...ends) - Date.now()) / 1000));
   return json(r, 200, `public, max-age=0, s-maxage=${secs}`);
 }
+export async function POST(req) {
+  if (!same(req)) return json({ error: 'forbidden' }, 403);
+  let b; try { b = await body(req); } catch { return json({ error: 'bad_request' }, 400); }
+  const p = profile(b || {}), have = (Array.isArray(b?.have) ? b.have : []).filter(i => D.ALL.has(i)).slice(0, 60);
+  if (!p.needs.length && !p.building.trim()) return json({ error: 'bad_request' }, 400);
+  if (!allow(req, 'p', 8)) return json({ error: 'busy' }, 429);
+  return json(await pick(p, have));
+}
